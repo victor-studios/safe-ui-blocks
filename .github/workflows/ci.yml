@@ -58,11 +58,11 @@ jobs:
       matrix:
         include:
           # The version the package was written against: analysis must be clean.
-          - { flutter: "3.41.6", analyze: "flutter analyze" }
+          - { flutter: "3.41.6", version: "3.41.6", analyze: "flutter analyze" }
           # The newest stable release: tests must pass. Deprecation notes are reported but do not fail the build,
           # because newer releases deprecate package:flutter/material.dart in favour of a package that does not
           # exist for the older releases this package still supports.
-          - { flutter: "stable", analyze: "flutter analyze --no-fatal-infos" }
+          - { flutter: "stable", version: "", analyze: "flutter analyze --no-fatal-infos" }
     defaults:
       run:
         working-directory: packages/flutter
@@ -71,7 +71,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
+          flutter-version: ${{ matrix.version }}
           cache: true
       - run: flutter --version
       - run: flutter pub get
