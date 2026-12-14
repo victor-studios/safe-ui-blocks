@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  schema:
+    name: Schema (Node ${{ matrix.node }}, zod ${{ matrix.zod }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { node: 22, zod: 4 }
+          - { node: 24, zod: 4 }
+          - { node: 24, zod: 3 }
+    defaults:
+      run:
+        working-directory: packages/schema
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: packages/schema/package-lock.json
+      - run: npm ci
+      - name: Use zod 3
+        if: matrix.zod == 3
+        run: npm install --no-save zod@3
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: fixtures/cases.json is up to date
+        run: node scripts/make-fixtures.ts --check
+      - name: view.schema.json is up to date
+        if: matrix.zod == 4
+        run: node scripts/make-json-schema.ts --check
+      - run: npm test
+      - run: npm run build
+      - run: npm pack --dry-run
+      - name: Built package loads
+        run: node -e "import('./dist/index.js').then((m) => { if (!m.parseView({ title: 'Example', blocks: [{ block: 'text', text: 'Hello.' }] }).ok) process.exit(1); console.log('built package ok'); })"
+
+  flutter:
+    name: Flutter
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

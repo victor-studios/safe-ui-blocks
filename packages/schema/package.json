@@ -1,0 +1,38 @@
+{
+  "name": "@victor-studios/safe-ui-blocks",
+  "version": "0.1.0",
+  "description": "A closed, size-limited vocabulary of UI blocks that a language model may send and a client may draw without trusting it. Zod schema; data only, no markup, no scripts.",
+  "license": "MIT",
+  "author": "Victor Studios (https://vstd.io)",
+  "repository": { "type": "git", "url": "git+https://github.com/victor-studios/safe-ui-blocks.git", "directory": "packages/schema" },
+  "homepage": "https://github.com/victor-studios/safe-ui-blocks#readme",
+  "bugs": "https://github.com/victor-studios/safe-ui-blocks/issues",
+  "keywords": ["generative-ui", "llm", "ai", "zod", "schema", "ui", "structured-output", "server-driven-ui", "flutter"],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./view.schema.json": "./view.schema.json",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist", "view.schema.json", "README.md", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src test scripts",
+    "fixtures": "node scripts/make-fixtures.ts",
+    "json-schema": "node scripts/make-json-schema.ts",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": { "zod": "^3.23.8 || ^4.0.0" },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.0",
+    "zod": "^4.0.0"
+  }
+}
