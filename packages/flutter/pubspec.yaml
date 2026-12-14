@@ -1,0 +1,21 @@
+name: safe_ui_blocks
+description: Draws a safe-ui-blocks view (a closed set of UI blocks sent as JSON by a language model or a server) with plain Flutter widgets. Validates before it draws; no markup, no scripts, https only.
+version: 0.1.0
+repository: https://github.com/victor-studios/safe-ui-blocks
+issue_tracker: https://github.com/victor-studios/safe-ui-blocks/issues
+topics: [ui, llm, json, generative-ui, server-driven-ui]
+# Not published to pub.dev yet. Remove this line when the first release is published.
+publish_to: none
+
+environment:
+  sdk: ">=3.7.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

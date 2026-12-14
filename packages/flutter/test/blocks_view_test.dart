@@ -1,0 +1,334 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:safe_ui_blocks/safe_ui_blocks.dart';
+
+Widget host(Widget child) => MaterialApp(
+  home: Scaffold(body: SingleChildScrollView(child: child)),
+);
+
+Map<String, Object?> one(Map<String, Object?> block) => {
+  'title': 'Example',
+  'blocks': [block],
+};
+
+/// Pictures are drawn as a labelled box, so tests need no network.
+Widget fakeImage(BuildContext context, String url, String alt) =>
+    Text('image:$url:$alt');
+
+List<Map<String, dynamic>> fixtures() =>
+    ((jsonDecode(File('../../fixtures/cases.json').readAsStringSync())
+                as Map<String, dynamic>)['cases']
+            as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+
+void main() {
+  testWidgets('draws the title and every kind of block', (tester) async {
+    final view = fixtures().firstWhere(
+      (c) => c['name'] == 'every leaf block',
+    )['view'];
+    await tester.pumpWidget(
+      host(BlocksView(view: view, imageBuilder: fakeImage)),
+    );
+    expect(tester.takeException(), isNull);
+    for (final text in [
+      'Every block',
+      'Trail shoes',
+      'Example Shop',
+      'image:https://example.com/shoe.jpg:A grey trail shoe',
+      'image:https://example.com/2.jpg:',
+      'Weight',
+      '280 g',
+      '19.99 EUR',
+      'example price',
+      '4.5 (12)',
+      'Waterproof',
+      'Rinse after use',
+      '27.5 cm',
+      'Example data',
+      '-1.5',
+      'Example Shop · 46.05, 14.5',
+      'Order delivered',
+      '2.',
+      'Steps today · 4200 / 10000',
+      'Size guide',
+      'Show other colours',
+    ]) {
+      expect(find.textContaining(text), findsWidgets, reason: text);
+    }
+    // Real headings are drawn above a table.
+    expect(find.text('Size'), findsOneWidget);
+    expect(find.text('Length'), findsOneWidget);
+  });
+
+  testWidgets('every accepted fixture draws without an error', (tester) async {
+    for (final c in fixtures().where((c) => c['valid'] == true)) {
+      await tester.pumpWidget(
+        host(
+          BlocksView(
+            key: ValueKey(c['name']),
+            view: c['view'],
+            imageBuilder: fakeImage,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: '${c['name']}');
+      expect(find.byType(Container), findsWidgets, reason: '${c['name']}');
+    }
+  });
+
+  testWidgets('no refused fixture draws anything', (tester) async {
+    for (final c in fixtures().where((c) => c['valid'] == false)) {
+      await tester.pumpWidget(
+        host(
+          BlocksView(
+            key: ValueKey(c['name']),
+            view: c['view'],
+            imageBuilder: fakeImage,
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull, reason: '${c['name']}');
+      expect(find.byType(Text), findsNothing, reason: '${c['name']}');
+      expect(find.byType(FilledButton), findsNothing, reason: '${c['name']}');
+    }
+  });
+
+  testWidgets('a refused view shows invalidBuilder with the reasons', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({'block': 'text', 'text': '<script>alert(1)</script>'}),
+          invalidBuilder: (context, errors) => Text('refused: ${errors.first}'),
+        ),
+      ),
+    );
+    expect(
+      find.text(
+        'refused: blocks.0.text: Plain words only: no markup, scripts or links.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('alert'), findsNothing);
+  });
+
+  testWidgets('an action sends its words and nothing else', (tester) async {
+    final asked = <String>[];
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'action',
+            'label': 'Show more',
+            'ask': '  Show me more like this  ',
+          }),
+          onAction: asked.add,
+        ),
+      ),
+    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Show more'));
+    expect(asked, ['Show me more like this']);
+  });
+
+  testWidgets('an action with no handler is drawn disabled', (tester) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({'block': 'action', 'label': 'Show more', 'ask': 'More'}),
+        ),
+      ),
+    );
+    final button = tester.widget<FilledButton>(find.byType(FilledButton));
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a link hands its https address to onOpenLink', (tester) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'link',
+            'label': 'Size guide',
+            'url': 'https://example.com/sizes',
+          }),
+          onOpenLink: opened.add,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Size guide'));
+    expect(opened, ['https://example.com/sizes']);
+  });
+
+  testWidgets('a link with no handler does nothing when tapped', (tester) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'link',
+            'label': 'Size guide',
+            'url': 'https://example.com/sizes',
+          }),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Size guide'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('table headings that are field names are not drawn', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'table',
+            'columns': ['label', 'value'],
+            'rows': [
+              ['Weight', '280 g'],
+            ],
+          }),
+        ),
+      ),
+    );
+    expect(find.text('label'), findsNothing);
+    expect(find.text('value'), findsNothing);
+    expect(find.text('Weight'), findsOneWidget);
+    expect(find.text('280 g'), findsOneWidget);
+  });
+
+  testWidgets('steps and ordered lists are numbered; plain lists are not', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: {
+            'title': 'Example',
+            'blocks': [
+              {
+                'block': 'list',
+                'items': ['Alpha', 'Beta'],
+              },
+              {
+                'block': 'steps',
+                'steps': ['Gamma'],
+              },
+            ],
+          },
+        ),
+      ),
+    );
+    expect(find.text('•'), findsNWidgets(2));
+    expect(find.text('1.'), findsOneWidget);
+  });
+
+  testWidgets('a grid lays its cells out in columns', (tester) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'grid',
+            'columns': 2,
+            'cells': [
+              {'block': 'text', 'text': 'Left'},
+              {'block': 'text', 'text': 'Right'},
+              {'block': 'text', 'text': 'Below'},
+            ],
+          }),
+        ),
+      ),
+    );
+    final left = tester.getTopLeft(find.text('Left'));
+    final right = tester.getTopLeft(find.text('Right'));
+    final below = tester.getTopLeft(find.text('Below'));
+    expect(right.dy, left.dy);
+    expect(right.dx, greaterThan(left.dx));
+    expect(below.dy, greaterThan(left.dy));
+    expect(below.dx, left.dx);
+  });
+
+  testWidgets('the footer is drawn under the blocks', (tester) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({'block': 'text', 'text': 'Hello.'}),
+          footer: const Text('Made by a model'),
+        ),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.text('Made by a model')).dy,
+      greaterThan(tester.getTopLeft(find.text('Hello.')).dy),
+    );
+  });
+
+  testWidgets('a new view is checked again when the widget is updated', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(BlocksView(view: one({'block': 'text', 'text': 'Hello.'}))),
+    );
+    expect(find.text('Hello.'), findsOneWidget);
+    await tester.pumpWidget(
+      host(BlocksView(view: one({'block': 'text', 'text': '<b>Hello.</b>'}))),
+    );
+    expect(find.byType(Text), findsNothing);
+  });
+
+  testWidgets('colours come from the theme, or from the one you pass', (
+    tester,
+  ) async {
+    const mine = BlocksTheme(
+      panel: Color(0xFF101010),
+      text: Color(0xFFFAFAFA),
+      muted: Color(0xFFAAAAAA),
+      divider: Color(0xFF333333),
+      accent: Color(0xFF00AA88),
+      accentSoft: Color(0xFF003322),
+      onAccentSoft: Color(0xFFFFFFFF),
+      link: Color(0xFF66CCFF),
+      track: Color(0xFF222222),
+    );
+    await tester.pumpWidget(
+      host(
+        BlocksView(view: one({'block': 'text', 'text': 'Hello.'}), theme: mine),
+      ),
+    );
+    expect(tester.widget<Text>(find.text('Hello.')).style?.color, mine.text);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: Scaffold(
+          body: BlocksView(view: one({'block': 'text', 'text': 'Hello.'})),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<Text>(find.text('Hello.')).style?.color,
+      ThemeData.dark().colorScheme.onSurface,
+    );
+  });
+
+  testWidgets('a picture that fails to load leaves no error behind', (
+    tester,
+  ) async {
+    // The test binding answers every network request with HTTP 400.
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({'block': 'image', 'url': 'https://example.com/a.png'}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+    expect(find.text('Example'), findsOneWidget);
+  });
+}

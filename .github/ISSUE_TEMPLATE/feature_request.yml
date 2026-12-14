@@ -1,0 +1,22 @@
+name: Feature request
+description: A new block, a new field, a renderer for another platform
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to show or do
+      description: The screen you are trying to build, not only the block you would add.
+    validations:
+      required: true
+  - type: textarea
+    id: shape
+    attributes:
+      label: Proposed shape
+      description: The JSON of the block, with a limit for every string and list. Blocks are data only; see CONTRIBUTING.md for what cannot be merged.
+      render: json
+  - type: textarea
+    id: risk
+    attributes:
+      label: What could a hostile model do with it
+      description: Every field is filled in by an untrusted model. Say what the worst value would do.

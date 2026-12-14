@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/victor-studios/safe-ui-blocks/security/advisories/new
+    about: A view that is accepted but should be refused is a security problem. Please report it privately.
