@@ -21,4 +21,4 @@ BlocksView(
 
 Known limits of this version: both chart kinds are drawn as horizontal bars; a `map` block is a pin icon with its label and coordinates; prices use the currency's minor unit (`formatPrice`) but no locale formatting.
 
-Needs Dart 3.7 and Flutter 3.29 or later. Test with `flutter test`. Licence: MIT.
+Needs Dart 3.7 and Flutter 3.29 or later. Written against Flutter 3.41. The newest Flutter releases deprecate `package:flutter/material.dart` in favour of the separate `material_ui` package; this package still imports the former so that it keeps working on older releases, which shows up as a deprecation note in `flutter analyze` there. Test with `flutter test`. Licence: MIT.

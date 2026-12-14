@@ -51,8 +51,18 @@ jobs:
         run: node scripts/smoke-built.mjs
 
   flutter:
-    name: Flutter
+    name: Flutter ${{ matrix.flutter }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The version the package was written against: analysis must be clean.
+          - { flutter: "3.41.6", analyze: "flutter analyze" }
+          # The newest stable release: tests must pass. Deprecation notes are reported but do not fail the build,
+          # because newer releases deprecate package:flutter/material.dart in favour of a package that does not
+          # exist for the older releases this package still supports.
+          - { flutter: "stable", analyze: "flutter analyze --no-fatal-infos" }
     defaults:
       run:
         working-directory: packages/flutter
@@ -61,8 +71,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ matrix.flutter == 'stable' && '' || matrix.flutter }}
           cache: true
       - run: flutter --version
       - run: flutter pub get
-      - run: flutter analyze
+      - run: ${{ matrix.analyze }}
       - run: flutter test
