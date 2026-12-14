@@ -48,7 +48,7 @@ jobs:
       - run: npm run build
       - run: npm pack --dry-run
       - name: Built package loads
-        run: node -e "import('./dist/index.js').then((m) => { if (!m.parseView({ title: 'Example', blocks: [{ block: 'text', text: 'Hello.' }] }).ok) process.exit(1); console.log('built package ok'); })"
+        run: node scripts/smoke-built.mjs
 
   flutter:
     name: Flutter
