@@ -139,4 +139,13 @@ void main() {
     expect(minorUnitDigits('JPY'), 0);
     expect(minorUnitDigits('BHD'), 3);
   });
+
+  test('majorAmount: turns the minor unit into the main unit', () {
+    expect(majorAmount(1999, 'EUR'), 19.99);
+    expect(majorAmount(1900, 'EUR'), 19.0);
+    expect(majorAmount(500, 'JPY'), 500.0);
+    expect(majorAmount(1500, 'KWD'), 1.5);
+    expect(majorAmount(1234, 'BHD'), 1.234);
+    expect(majorAmount(0, 'USD'), 0.0);
+  });
 }

@@ -107,7 +107,7 @@ Read this before you rely on it.
 - **The text rule is deliberately blunt.** It refuses some honest text: `a <b` (less-than before a letter), or a sentence that quotes a web address. It is a second line of defence. The first is that clients draw text as text, never as markup.
 - **The JSON Schema file is looser than the real schema.** JSON Schema cannot express the text rule, the https rule or the total size. Use it to guide a model's structured output, then check the result with `parseView`.
 - **No input fields, no state, no streaming.** There are no text boxes, toggles or forms, no data binding, and a view is checked whole, not as it arrives.
-- **The Flutter renderer is plain.** Both chart kinds are drawn as horizontal bars, a `map` is a pin icon with the label and coordinates (no map tiles), and prices are not formatted for a locale.
+- **The Flutter renderer is plain.** A `line` chart is a line with no axes or grid, a `map` is a pin icon with the label and coordinates (no map tiles), and prices are not formatted for a locale unless you pass a `priceBuilder`.
 - **Dart and TypeScript agree on the 144 shared cases**, and are written to the same rules, but they are two implementations. Close to the 30,000-character limit they can disagree by a few characters, because the two languages write numbers slightly differently.
 
 ## How it compares
@@ -126,9 +126,10 @@ In short: safe-ui-blocks is for when you want a model to answer with a small, na
 ## Repository layout
 
 ```
-fixtures/cases.json      shared test cases (made by packages/schema/scripts/make-fixtures.ts)
-packages/schema/         TypeScript + Zod schema, parseView, view.schema.json
-packages/flutter/        Flutter widget and the same checks in Dart
+fixtures/cases.json       shared test cases (made by packages/schema/scripts/make-fixtures.ts)
+packages/schema/          TypeScript + Zod schema, parseView, view.schema.json
+packages/flutter/         Flutter widget and the same checks in Dart
+packages/flutter/example/ a small Flutter app to try the widget
 ```
 
 ## Contributing and security

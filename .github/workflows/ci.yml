@@ -77,3 +77,9 @@ jobs:
       - run: flutter pub get
       - run: ${{ matrix.analyze }}
       - run: flutter test
+      - name: Example app
+        working-directory: packages/flutter/example
+        run: |
+          flutter pub get
+          ${{ matrix.analyze }}
+          flutter test

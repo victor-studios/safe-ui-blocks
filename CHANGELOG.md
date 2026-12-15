@@ -4,6 +4,13 @@ All notable changes are written here. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+
+- Flutter: a `chart` block of kind `line` is drawn as a line, with the first and last labels under it, the lowest and highest values at the side, and the points read out to screen readers. Kind `bars` is drawn as before.
+- Flutter: `BlocksView.priceBuilder` lets an app write prices itself, for example with its own locale formatting. Without it, prices are written by `formatPrice` as before.
+- Flutter: `majorAmount` turns an amount in the minor unit into the main unit (1999 EUR is 19.99, 500 JPY is 500).
+- Flutter: a runnable example app in `packages/flutter/example`, tested in CI.
+
 ### Fixed
 
 - Dart accepted https addresses that the TypeScript check and browsers refuse: a port above 65535, a host with `<`, `>`, `^`, `|` or a stray `%`, an IPv4 address out of range or with five parts, and an IPv6 zone (`[fe80::1%25eth0]`). It now refuses them, as TypeScript does.

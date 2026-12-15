@@ -2,8 +2,9 @@
 /// JSON by a language model or a server, and checked before anything is drawn.
 library;
 
-export 'src/blocks_view.dart' show BlocksView, BlockImageBuilder;
-export 'src/format.dart' show formatPrice, minorUnitDigits;
+export 'src/blocks_view.dart'
+    show BlocksView, BlockImageBuilder, BlockPriceBuilder;
+export 'src/format.dart' show formatPrice, majorAmount, minorUnitDigits;
 export 'src/theme.dart' show BlocksTheme;
 export 'src/validate.dart'
     show

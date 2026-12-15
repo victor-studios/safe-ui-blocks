@@ -15,6 +15,17 @@ int minorUnitDigits(String currency) => _noDecimals.contains(currency)
     ? 3
     : 2;
 
+/// [amount], given in the currency's minor unit, in the main unit: 1999 with
+/// EUR is 19.99, 500 with JPY is 500 and 1500 with KWD is 1.5. Use it to
+/// format a price yourself, for example in a `priceBuilder`.
+double majorAmount(num amount, String currency) {
+  var scale = 1;
+  for (var i = 0; i < minorUnitDigits(currency); i++) {
+    scale *= 10;
+  }
+  return amount / scale;
+}
+
 /// A price block as text. [amount] is in the currency's minor unit, so 1999
 /// with EUR is "19.99 EUR", 1900 with EUR is "19 EUR" and 500 with JPY is
 /// "500 JPY". No locale formatting is applied.
