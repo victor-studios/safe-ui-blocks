@@ -4,7 +4,7 @@ safe-ui-blocks exists to keep untrusted model output from doing harm, so a hole 
 
 ## Reporting a vulnerability
 
-Please **do not open a public issue**. On this repository, open **Security → Report a vulnerability**. Include the package (schema or Flutter), the version or commit, and the view that shows the problem. We aim to answer within 48 hours and to release a fix, or a clear statement of why it is not one, within 14 days.
+Please **do not open a public issue**. On this repository, open **Security → Report a vulnerability**. Include the package (schema or Flutter), the version or commit, and the view that shows the problem. We aim to reply within 7 days and to release a fix, or a clear statement of why it is not one, within 14 days.
 
 ## In scope
 

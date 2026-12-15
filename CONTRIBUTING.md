@@ -38,3 +38,7 @@ When you change what is accepted or refused:
 ## Licence of contributions
 
 By contributing you agree that your changes are licensed under the MIT licence.
+
+## Response times
+
+This project is maintained by a small team. We read every issue and pull request, but replies are best effort and can take a few days. Small, focused pull requests with a test are the quickest to review and merge. For a security problem, follow [SECURITY.md](SECURITY.md) instead of opening an issue.

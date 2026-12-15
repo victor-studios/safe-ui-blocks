@@ -1,5 +1,7 @@
 # safe-ui-blocks
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/safe-ui-blocks/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/safe-ui-blocks)
+
 A small, closed set of UI blocks that a language model may send as JSON, and that your app may draw without trusting the model.
 
 A model that answers with a screen instead of a paragraph is useful: a price, a table, a few photos, a button for the next step. Letting a model write HTML or pick arbitrary components is how you get script injection, tracking pixels, phishing links and layouts that never end. safe-ui-blocks is the narrow middle: 18 blocks, data only, every string and list size-limited, checked before anything is drawn.
@@ -142,4 +144,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). A view that is accepted but should not b
 
 ---
 
-Built by [Victor Studios](https://vstd.io).
+Built by [Victor Studios](https://github.com/victor-studios). Documentation: [victor-studios.github.io/open-source](https://victor-studios.github.io/open-source/packages/safe-ui-blocks).

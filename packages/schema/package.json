@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "A closed, size-limited vocabulary of UI blocks that a language model may send and a client may draw without trusting it. Zod schema; data only, no markup, no scripts.",
   "license": "MIT",
-  "author": "Victor Studios (https://vstd.io)",
+  "author": "Victor Studios (https://github.com/victor-studios)",
   "repository": { "type": "git", "url": "git+https://github.com/victor-studios/safe-ui-blocks.git", "directory": "packages/schema" },
   "homepage": "https://github.com/victor-studios/safe-ui-blocks#readme",
   "bugs": "https://github.com/victor-studios/safe-ui-blocks/issues",
