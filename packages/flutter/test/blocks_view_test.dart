@@ -363,4 +363,126 @@ void main() {
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('Example'), findsOneWidget);
   });
+
+  group('line chart', () {
+    Map<String, Object?> chart(String kind, List<num> values) => one({
+      'block': 'chart',
+      'kind': kind,
+      'title': 'Example data',
+      'points': [
+        for (var i = 0; i < values.length; i++)
+          {'label': 'P${i + 1}', 'value': values[i]},
+      ],
+    });
+
+    final lineChart = find.byWidgetPredicate(
+      (w) =>
+          w is CustomPaint &&
+          w.painter.runtimeType.toString() == '_LineChartPainter',
+    );
+
+    testWidgets('draws a line chart, and bars only for kind "bars"', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(BlocksView(view: chart('line', [3, 5, 4]))));
+      expect(tester.takeException(), isNull);
+      expect(lineChart, findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+
+      await tester.pumpWidget(host(BlocksView(view: chart('bars', [3, 5, 4]))));
+      expect(tester.takeException(), isNull);
+      expect(lineChart, findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNWidgets(3));
+    });
+
+    testWidgets('draws one point, equal values and negative values', (
+      tester,
+    ) async {
+      for (final values in [
+        [7],
+        [2, 2, 2],
+        [-3, 1.5, -0.5, 4],
+        [-4, -2, -9],
+        [for (var i = 0; i < 60; i++) i % 7 - 3],
+      ]) {
+        await tester.pumpWidget(host(BlocksView(view: chart('line', values))));
+        expect(tester.takeException(), isNull, reason: '$values');
+        expect(lineChart, findsOneWidget, reason: '$values');
+      }
+    });
+
+    testWidgets('shows the first and last labels and the lowest and highest '
+        'values', (tester) async {
+      await tester.pumpWidget(
+        host(BlocksView(view: chart('line', [3, -1.5, 8, 2]))),
+      );
+      expect(find.text('P1'), findsOneWidget);
+      expect(find.text('P4'), findsOneWidget);
+      expect(find.text('P2'), findsNothing);
+      expect(find.text('8'), findsOneWidget);
+      expect(find.text('-1.5'), findsOneWidget);
+      expect(find.text('3'), findsNothing);
+    });
+
+    testWidgets('a screen reader gets the points as words', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(
+          BlocksView(
+            view: one({
+              'block': 'chart',
+              'kind': 'line',
+              'points': [
+                {'label': 'Mon', 'value': 3},
+                {'label': 'Tue', 'value': -1.5},
+              ],
+            }),
+          ),
+        ),
+      );
+      expect(find.bySemanticsLabel('Mon 3, Tue -1.5'), findsOneWidget);
+      await tester.pumpWidget(host(BlocksView(view: chart('line', [1, 2]))));
+      expect(find.bySemanticsLabel('Example data: P1 1, P2 2'), findsOneWidget);
+      handle.dispose();
+    });
+  });
+
+  group('priceBuilder', () {
+    final price = one({'block': 'price', 'amount': 129900, 'currency': 'SEK'});
+
+    testWidgets('is used when given, with the amount as it is in the view', (
+      tester,
+    ) async {
+      final seen = <String>[];
+      await tester.pumpWidget(
+        host(
+          BlocksView(
+            view: price,
+            priceBuilder: (amount, currency) {
+              seen.add('$amount $currency');
+              return '${majorAmount(amount, currency).toStringAsFixed(2)} kr';
+            },
+          ),
+        ),
+      );
+      expect(seen, contains('129900 SEK'));
+      expect(find.text('1299.00 kr'), findsOneWidget);
+      expect(find.text('1299 SEK'), findsNothing);
+    });
+
+    testWidgets('leaves the default output unchanged when not given', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(BlocksView(view: price)));
+      expect(find.text('1299 SEK'), findsOneWidget);
+      await tester.pumpWidget(
+        host(
+          BlocksView(
+            view: one({'block': 'price', 'amount': 1999, 'currency': 'EUR'}),
+          ),
+        ),
+      );
+      expect(find.text('19.99 EUR'), findsOneWidget);
+    });
+  });
 }

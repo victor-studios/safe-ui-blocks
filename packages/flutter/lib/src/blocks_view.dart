@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import 'format.dart';
@@ -8,6 +9,11 @@ import 'validate.dart';
 /// address has already been checked to be https.
 typedef BlockImageBuilder =
     Widget Function(BuildContext context, String url, String alt);
+
+/// Writes a price block as text. [amount] is exactly as it is in the view, in
+/// the currency's minor unit (1999 with EUR is 19.99 euros); [currency] is the
+/// three-letter code. Use [majorAmount] to turn the amount into the main unit.
+typedef BlockPriceBuilder = String Function(num amount, String currency);
 
 /// Draws a safe-ui-blocks view: a title and its blocks.
 ///
@@ -45,6 +51,10 @@ class BlocksView extends StatefulWidget {
   /// nothing at all when the picture fails to load.
   final BlockImageBuilder? imageBuilder;
 
+  /// Writes prices, for example with your own locale formatting. Defaults to
+  /// [formatPrice] ("19.99 EUR").
+  final BlockPriceBuilder? priceBuilder;
+
   const BlocksView({
     super.key,
     required this.view,
@@ -54,6 +64,7 @@ class BlocksView extends StatefulWidget {
     this.footer,
     this.invalidBuilder,
     this.imageBuilder,
+    this.priceBuilder,
   });
 
   @override
@@ -84,6 +95,7 @@ class _BlocksViewState extends State<BlocksView> {
       onOpenLink: widget.onOpenLink,
       footer: widget.footer,
       imageBuilder: widget.imageBuilder,
+      priceBuilder: widget.priceBuilder,
     );
   }
 }
@@ -95,6 +107,7 @@ class _Blocks extends StatelessWidget {
   final void Function(String url)? onOpenLink;
   final Widget? footer;
   final BlockImageBuilder? imageBuilder;
+  final BlockPriceBuilder? priceBuilder;
 
   const _Blocks({
     required this.view,
@@ -103,6 +116,7 @@ class _Blocks extends StatelessWidget {
     this.onOpenLink,
     this.footer,
     this.imageBuilder,
+    this.priceBuilder,
   });
 
   BlocksTheme get c => colors;
@@ -239,7 +253,7 @@ class _Blocks extends StatelessWidget {
           spacing: 8,
           children: [
             Text(
-              formatPrice(amount, _text(b['currency'])),
+              (priceBuilder ?? formatPrice)(amount, _text(b['currency'])),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
@@ -493,7 +507,7 @@ class _Blocks extends StatelessWidget {
     );
   }
 
-  /// Both chart kinds are drawn as horizontal bars in this version.
+  /// A `bars` chart is drawn as horizontal bars, a `line` chart as a line.
   Widget _chart(Map<Object?, Object?> b) {
     final points = _maps(b['points']);
     final values = [
@@ -501,6 +515,7 @@ class _Blocks extends StatelessWidget {
         if (p['value'] case final num v) v.toDouble() else 0.0,
     ];
     if (values.isEmpty) return const SizedBox.shrink();
+    if (b['kind'] == 'line') return _lineChart(b, points, values);
     final top = values.reduce((a, b) => a > b ? a : b);
     final low = values.reduce((a, b) => a < b ? a : b);
     final lo = low < 0 ? low : 0.0;
@@ -548,4 +563,162 @@ class _Blocks extends StatelessWidget {
       ],
     );
   }
+
+  /// The points as a line: x is the position in the list, y the value. The
+  /// first and last labels are written under it, the lowest and highest values
+  /// at the side. A screen reader gets the points as a list of words.
+  Widget _lineChart(
+    Map<Object?, Object?> b,
+    List<Map<Object?, Object?>> points,
+    List<double> values,
+  ) {
+    final title = _text(b['title']);
+    final labels = [for (final p in points) _text(p['label'])];
+    final top = values.reduce((a, b) => a > b ? a : b);
+    final low = values.reduce((a, b) => a < b ? a : b);
+    final spoken = [
+      for (var i = 0; i < values.length; i++)
+        '${labels[i]} ${_number(values[i])}',
+    ].join(', ');
+    const height = 120.0;
+    return Semantics(
+      label: title.isEmpty ? spoken : '$title: $spoken',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title.isNotEmpty)
+            Text(
+              title,
+              style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
+            ),
+          const SizedBox(height: 6),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      height: height,
+                      child: CustomPaint(
+                        painter: _LineChartPainter(
+                          values: values,
+                          line: c.accent,
+                          baseline: c.divider,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: values.length == 1
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.spaceBetween,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            labels.first,
+                            style: _small,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (values.length > 1) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              labels.last,
+                              style: _small,
+                              textAlign: TextAlign.right,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: height,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisAlignment: top == low
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(_number(top), style: _small),
+                    if (top != low) Text(_number(low), style: _small),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Paints a line chart. Equal values are drawn as a flat line in the middle,
+/// one point as a dot, and a line that crosses zero over a zero baseline.
+class _LineChartPainter extends CustomPainter {
+  final List<double> values;
+  final Color line;
+  final Color baseline;
+
+  _LineChartPainter({
+    required this.values,
+    required this.line,
+    required this.baseline,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.isEmpty || size.isEmpty) return;
+    final top = values.reduce((a, b) => a > b ? a : b);
+    final low = values.reduce((a, b) => a < b ? a : b);
+    // Room for the stroke and the dot at the edges.
+    const pad = 4.0;
+    final h = size.height - 2 * pad;
+    final w = size.width - 2 * pad;
+    double y(double v) =>
+        top == low ? size.height / 2 : pad + (top - v) / (top - low) * h;
+    double x(int i) =>
+        values.length == 1 ? size.width / 2 : pad + i * w / (values.length - 1);
+
+    if (low < 0 && top > 0) {
+      canvas.drawLine(
+        Offset(0, y(0)),
+        Offset(size.width, y(0)),
+        Paint()
+          ..color = baseline
+          ..strokeWidth = 1,
+      );
+    }
+    if (values.length == 1) {
+      canvas.drawCircle(Offset(x(0), y(values[0])), 4, Paint()..color = line);
+      return;
+    }
+    final path = Path()..moveTo(x(0), y(values[0]));
+    for (var i = 1; i < values.length; i++) {
+      path.lineTo(x(i), y(values[i]));
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = line
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_LineChartPainter old) =>
+      !listEquals(old.values, values) ||
+      old.line != line ||
+      old.baseline != baseline;
 }
