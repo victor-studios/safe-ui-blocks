@@ -72,6 +72,9 @@ ok("table at its limits", one({ block: "table", columns: ["A", "B", "C", "D", "E
 ok("map at the corners", { title: "Example", blocks: [{ block: "map", label: "South-west", lat: -90, lng: -180 }, { block: "map", label: "North-east", lat: 90, lng: 180 }] });
 ok("https address with a port, a path and a query", one({ block: "link", label: "Open", url: "https://shop.example.com:8443/a/b?x=1&y=2#top" }));
 ok("https address written in capitals", one({ block: "image", url: "HTTPS://EXAMPLE.COM/A.PNG" }));
+ok("https address with the highest port", one({ block: "link", label: "Open", url: "https://example.com:65535/" }));
+ok("https address with an IPv4 host", one({ block: "link", label: "Open", url: "https://203.0.113.7/a" }));
+ok("https address with an international host", one({ block: "link", label: "Open", url: "https://xn--e1afmkfd.xn--p1ai/a" }));
 ok("address of exactly 600 characters", one({ block: "image", url: `https://example.com/${"a".repeat(580)}` }));
 ok("action that asks in 300 characters", one({ block: "action", label: "More", ask: "a".repeat(300) }));
 
@@ -142,6 +145,17 @@ for (const [name, url] of [
   ["image address with a line break", "https://example.com/a\n.png"],
   ["image address of 601 characters", `https://example.com/${"a".repeat(581)}`],
   ["empty image address", ""],
+  ["image address with three slashes", "https:///example.com/a.png"],
+  ["image address with a port above 65535", "https://example.com:65536/a.png"],
+  ["image address with a huge port", "https://example.com:99999999999999999999/a.png"],
+  ["image address with a less-than sign in the host", "https://ex<ample.com/a.png"],
+  ["image address with a caret in the host", "https://ex^ample.com/a.png"],
+  ["image address with a bar in the host", "https://ex|ample.com/a.png"],
+  ["image address with a stray percent sign in the host", "https://ex%ample.com/a.png"],
+  ["image address with an encoded less-than sign in the host", "https://ex%3Cample.com/a.png"],
+  ["image address with an IPv4 number out of range", "https://256.256.256.256/a.png"],
+  ["image address with five IPv4 parts", "https://1.2.3.4.5/a.png"],
+  ["image address with an IPv6 zone", "https://[fe80::1%25eth0]/a.png"],
 ] as const) {
   bad(name, one({ block: "image", url }));
 }
