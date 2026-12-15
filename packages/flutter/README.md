@@ -17,7 +17,7 @@ BlocksView(
 - The widget does nothing by itself. Without `onAction` buttons are disabled; without `onOpenLink` links do nothing.
 - Colours come from the app's `ColorScheme`; pass a `BlocksTheme` to set them yourself.
 - Pictures use `Image.network`. Pass `imageBuilder` to use your own cache or a placeholder.
-- `validateView(json)` returns the list of problems (empty when the view is sound). It follows the same rules as the Zod schema in the npm package and is tested against the same 130 cases.
+- `validateView(json)` returns the list of problems (empty when the view is sound). It follows the same rules as the Zod schema in the npm package and is tested against the same 144 cases.
 
 Known limits of this version: both chart kinds are drawn as horizontal bars; a `map` block is a pin icon with its label and coordinates; prices use the currency's minor unit (`formatPrice`) but no locale formatting.
 

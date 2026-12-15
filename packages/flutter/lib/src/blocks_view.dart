@@ -66,7 +66,9 @@ class _BlocksViewState extends State<BlocksView> {
   @override
   void didUpdateWidget(BlocksView old) {
     super.didUpdateWidget(old);
-    if (!identical(old.view, widget.view)) _errors = validateView(widget.view);
+    // Always check again: the same object may have been changed in place, and
+    // a view that was valid once is not trusted to still be.
+    _errors = validateView(widget.view);
   }
 
   @override
@@ -324,6 +326,11 @@ class _Blocks extends StatelessWidget {
         final rows = raw is List
             ? raw.whereType<List<Object?>>().map(_strings).toList()
             : <List<String>>[];
+        // A row may be longer than the column list; keep its extra cells.
+        final width = rows.fold<int>(
+          cols.length,
+          (most, r) => r.length > most ? r.length : most,
+        );
         return SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Table(
@@ -334,14 +341,17 @@ class _Blocks extends StatelessWidget {
               if (headingsShown(cols))
                 TableRow(
                   children: [
-                    for (final h in cols)
-                      _cell(h, _small.copyWith(fontWeight: FontWeight.w700)),
+                    for (var i = 0; i < width; i++)
+                      _cell(
+                        i < cols.length ? cols[i] : '',
+                        _small.copyWith(fontWeight: FontWeight.w700),
+                      ),
                   ],
                 ),
               for (final r in rows)
                 TableRow(
                   children: [
-                    for (var i = 0; i < cols.length; i++)
+                    for (var i = 0; i < width; i++)
                       _cell(i < r.length ? r[i] : '', _body),
                   ],
                 ),
