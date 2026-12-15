@@ -6,7 +6,7 @@ A model that answers with a screen instead of a paragraph is useful: a price, a 
 
 - **`packages/schema`**: the schema, in TypeScript with [Zod](https://zod.dev) (`@victor-studios/safe-ui-blocks`). Use it on the server to check what the model produced.
 - **`packages/flutter`**: a Flutter widget that draws a view with plain Material widgets (`safe_ui_blocks`). It runs the same checks again before it draws.
-- **`fixtures/cases.json`**: 130 views that must be accepted or refused. Both packages are tested against this one file, so they cannot drift apart.
+- **`fixtures/cases.json`**: 144 views that must be accepted or refused. Both packages are tested against this one file, so they cannot drift apart.
 
 Neither package is published to npm or pub.dev yet.
 
@@ -108,7 +108,7 @@ Read this before you rely on it.
 - **The JSON Schema file is looser than the real schema.** JSON Schema cannot express the text rule, the https rule or the total size. Use it to guide a model's structured output, then check the result with `parseView`.
 - **No input fields, no state, no streaming.** There are no text boxes, toggles or forms, no data binding, and a view is checked whole, not as it arrives.
 - **The Flutter renderer is plain.** Both chart kinds are drawn as horizontal bars, a `map` is a pin icon with the label and coordinates (no map tiles), and prices are not formatted for a locale.
-- **Dart and TypeScript agree on the 130 shared cases**, and are written to the same rules, but they are two implementations. Close to the 30,000-character limit they can disagree by a few characters, because the two languages write numbers slightly differently.
+- **Dart and TypeScript agree on the 144 shared cases**, and are written to the same rules, but they are two implementations. Close to the 30,000-character limit they can disagree by a few characters, because the two languages write numbers slightly differently.
 
 ## How it compares
 
@@ -141,4 +141,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). A view that is accepted but should not b
 
 ---
 
-Built by [Victor Studios](https://vstd.io). [SYVO](https://syvo.si) renders every answer through this schema.
+Built by [Victor Studios](https://vstd.io).

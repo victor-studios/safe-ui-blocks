@@ -42,7 +42,7 @@ const Paragraph = plain(1200);
 /** True for an https address with no user name or password, at most 600 characters. */
 export function isSafeUrl(url: string): boolean {
   // Written out in full, with nothing a lenient parser would have to repair: no spaces, control characters or backslashes.
-  if (url.length > 600 || !/^https:\/\/[^\s\\]+$/i.test(url)) return false;
+  if (url.length > 600 || !/^https:\/\/(?!\/)[^\s\\]+$/i.test(url)) return false;
   for (let i = 0; i < url.length; i++) {
     const code = url.charCodeAt(i);
     if (code < 0x20 || code === 0x7f) return false;

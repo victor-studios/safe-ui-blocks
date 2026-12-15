@@ -281,6 +281,38 @@ void main() {
     expect(find.byType(Text), findsNothing);
   });
 
+  testWidgets('a view changed in place is checked again, not drawn on trust', (
+    tester,
+  ) async {
+    final view = one({'block': 'text', 'text': 'Hello.'});
+    await tester.pumpWidget(host(BlocksView(view: view)));
+    expect(find.text('Hello.'), findsOneWidget);
+    // The same object, changed after it was checked once.
+    ((view['blocks']! as List).first as Map)['text'] = '<b>Hello.</b>';
+    await tester.pumpWidget(host(BlocksView(view: view)));
+    expect(find.byType(Text), findsNothing);
+  });
+
+  testWidgets('a table row longer than the column list keeps its extra cells', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      host(
+        BlocksView(
+          view: one({
+            'block': 'table',
+            'columns': ['Size', 'Length'],
+            'rows': [
+              ['S', '10 cm', 'extra cell'],
+            ],
+          }),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('extra cell'), findsOneWidget);
+  });
+
   testWidgets('colours come from the theme, or from the one you pass', (
     tester,
   ) async {

@@ -1015,6 +1015,48 @@
    }
   },
   {
+   "name": "https address with the highest port",
+   "valid": true,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "link",
+      "label": "Open",
+      "url": "https://example.com:65535/"
+     }
+    ]
+   }
+  },
+  {
+   "name": "https address with an IPv4 host",
+   "valid": true,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "link",
+      "label": "Open",
+      "url": "https://203.0.113.7/a"
+     }
+    ]
+   }
+  },
+  {
+   "name": "https address with an international host",
+   "valid": true,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "link",
+      "label": "Open",
+      "url": "https://xn--e1afmkfd.xn--p1ai/a"
+     }
+    ]
+   }
+  },
+  {
    "name": "address of exactly 600 characters",
    "valid": true,
    "view": {
@@ -2044,6 +2086,149 @@
      {
       "block": "image",
       "url": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with three slashes",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https:///example.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a port above 65535",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://example.com:65536/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a huge port",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://example.com:99999999999999999999/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a less-than sign in the host",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://ex<ample.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a caret in the host",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://ex^ample.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a bar in the host",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://ex|ample.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with a stray percent sign in the host",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://ex%ample.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with an encoded less-than sign in the host",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://ex%3Cample.com/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with an IPv4 number out of range",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://256.256.256.256/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with five IPv4 parts",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://1.2.3.4.5/a.png"
+     }
+    ]
+   }
+  },
+  {
+   "name": "image address with an IPv6 zone",
+   "valid": false,
+   "view": {
+    "title": "Example",
+    "blocks": [
+     {
+      "block": "image",
+      "url": "https://[fe80::1%25eth0]/a.png"
      }
     ]
    }

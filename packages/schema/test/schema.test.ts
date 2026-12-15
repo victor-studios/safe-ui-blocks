@@ -61,8 +61,8 @@ test("types: an inferred view is an ordinary object you can switch on", () => {
 });
 
 test("isSafeUrl: https only, written out in full, no credentials", () => {
-  for (const url of ["https://example.com", "https://example.com/a?b=c#d", "https://sub.example.co.uk:8443/", "HTTPS://EXAMPLE.COM/"]) assert.equal(isSafeUrl(url), true, url);
-  for (const url of ["", "example.com", "http://example.com", "https://", "https:/example.com", "https:example.com", "//example.com", "https://user@example.com", "https://a:b@example.com", "https://example.com/a b", "https://exa\tmple.com", "https://example.com/\u0000", "https://example.com/\u007f", "https://example.com\\a", " https://example.com", "javascript:alert(1)", `https://example.com/${"a".repeat(600)}`])
+  for (const url of ["https://example.com", "https://example.com/a?b=c#d", "https://sub.example.co.uk:8443/", "HTTPS://EXAMPLE.COM/", "https://example.com:65535/", "https://203.0.113.7/a", "https://exämple.com/", "https://0x7f.1/"]) assert.equal(isSafeUrl(url), true, url);
+  for (const url of ["", "example.com", "http://example.com", "https://", "https:/example.com", "https:example.com", "//example.com", "https://user@example.com", "https://a:b@example.com", "https://example.com/a b", "https://exa\tmple.com", "https://example.com/\u0000", "https://example.com/\u007f", "https://example.com\\a", "https:///example.com", "https://example.com:65536", "https://ex<ample.com", "https://ex^ample.com", "https://ex%ample.com", "https://256.256.256.256", "https://1.2.3.4.5", "https://[fe80::1%25eth0]", " https://example.com", "javascript:alert(1)", `https://example.com/${"a".repeat(600)}`])
     assert.equal(isSafeUrl(url), false, url);
 });
 

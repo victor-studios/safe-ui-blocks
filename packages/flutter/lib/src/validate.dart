@@ -19,7 +19,8 @@ final _unsafe = RegExp(
   r'<\s*/?\s*[a-z!]|\b(?:javascript|vbscript):|\b(?:data|file):(?=\S)|\bhttps?://',
   caseSensitive: false,
 );
-final _httpsShape = RegExp(r'^https://[^\s\\]+$', caseSensitive: false);
+final _httpsShape = RegExp(r'^https://(?!/)[^\s\\]+$', caseSensitive: false);
+final _authority = RegExp(r'^https://([^/?#]*)', caseSensitive: false);
 final _currency = RegExp(r'^[A-Z]{3}$');
 
 /// True when a text field would be refused for holding markup, a script
@@ -37,7 +38,83 @@ bool isSafeUrl(String url) {
   if (parsed == null) return false;
   return parsed.scheme == 'https' &&
       parsed.host.isNotEmpty &&
-      parsed.userInfo.isEmpty;
+      parsed.userInfo.isEmpty &&
+      _hostAndPortAreSound(url);
+}
+
+/// Dart's [Uri] accepts hosts and ports that browsers and Node refuse
+/// (`ex<ample.com`, `256.256.256.256`, `:99999`). Refuse them here, so a view
+/// that passes this check passes the TypeScript one too.
+bool _hostAndPortAreSound(String url) {
+  final authority = _authority.firstMatch(url)?.group(1);
+  if (authority == null || authority.isEmpty) return false;
+  final String host;
+  final String port;
+  if (authority.startsWith('[')) {
+    final end = authority.indexOf(']');
+    if (end == -1) return false;
+    host = authority.substring(0, end + 1);
+    port = authority.substring(end + 1);
+    // An IPv6 zone (`%25eth0`) means nothing outside one machine.
+    if (host.contains('%')) return false;
+  } else {
+    final colon = authority.lastIndexOf(':');
+    host = colon == -1 ? authority : authority.substring(0, colon);
+    port = colon == -1 ? '' : authority.substring(colon);
+  }
+  if (port.isNotEmpty) {
+    if (!RegExp(r'^:\d*$').hasMatch(port)) return false;
+    final digits = port.substring(1);
+    if (digits.isNotEmpty && (digits.length > 5 || int.parse(digits) > 65535)) {
+      return false;
+    }
+  }
+  if (host.startsWith('[')) return true;
+  String decoded;
+  try {
+    // Decode only the %XX runs: decodeComponent refuses raw non-ASCII text.
+    decoded = host.replaceAllMapped(
+      RegExp(r'(?:%[0-9a-fA-F]{2})+'),
+      (m) => Uri.decodeComponent(m[0]!),
+    );
+  } catch (_) {
+    return false;
+  }
+  if (decoded.isEmpty ||
+      RegExp(r'[<>^|%\u0000-\u0020\u007f]').hasMatch(decoded)) {
+    return false;
+  }
+  return _ipv4LooksValid(decoded);
+}
+
+/// A host whose last label is a number must be a valid IPv4 address, as in
+/// the WHATWG URL standard: `1.2.3` and `0x7f.1` pass, `256.256.256.256` and
+/// `1.2.3.4.5` do not.
+bool _ipv4LooksValid(String host) {
+  final labels = (host.endsWith('.') ? host.substring(0, host.length - 1) : host)
+      .split('.');
+  int? number(String label) {
+    if (RegExp(r'^0[xX][0-9a-fA-F]*$').hasMatch(label)) {
+      return label.length == 2 ? 0 : int.tryParse(label.substring(2), radix: 16);
+    }
+    if (RegExp(r'^\d+$').hasMatch(label)) {
+      if (label.length > 1 && label.startsWith('0')) {
+        return int.tryParse(label, radix: 8);
+      }
+      return int.tryParse(label);
+    }
+    return null;
+  }
+
+  if (number(labels.last) == null) return true;
+  if (labels.length > 4 || labels.any((l) => l.isEmpty)) return false;
+  final numbers = labels.map(number).toList();
+  if (numbers.any((n) => n == null)) return false;
+  for (var i = 0; i < numbers.length - 1; i++) {
+    if (numbers[i]! > 255) return false;
+  }
+  final limit = BigInt.from(256).pow(5 - numbers.length);
+  return BigInt.from(numbers.last!) < limit;
 }
 
 /// Checks a decoded JSON value against the safe-ui-blocks rules. Returns one
