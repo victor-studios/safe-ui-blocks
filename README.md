@@ -10,7 +10,7 @@ A model that answers with a screen instead of a paragraph is useful: a price, a 
 - **`packages/flutter`**: a Flutter widget that draws a view with plain Material widgets (`safe_ui_blocks`). It runs the same checks again before it draws.
 - **`fixtures/cases.json`**: 144 views that must be accepted or refused. Both packages are tested against this one file, so they cannot drift apart.
 
-Neither package is published to npm or pub.dev yet.
+The TypeScript schema is [on npm](https://www.npmjs.com/package/@victor-studios/safe-ui-blocks): `npm install @victor-studios/safe-ui-blocks zod`. The Flutter package is not on pub.dev yet.
 
 ## What a view looks like
 
