@@ -1,5 +1,8 @@
 # safe-ui-blocks
 
+[![CI](https://github.com/victor-studios/safe-ui-blocks/actions/workflows/ci.yml/badge.svg)](https://github.com/victor-studios/safe-ui-blocks/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@victor-studios/safe-ui-blocks)](https://www.npmjs.com/package/@victor-studios/safe-ui-blocks)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/victor-studios/safe-ui-blocks/badge)](https://scorecard.dev/viewer/?uri=github.com/victor-studios/safe-ui-blocks)
 
 A small, closed set of UI blocks that a language model may send as JSON, and that your app may draw without trusting the model.
@@ -133,6 +136,10 @@ packages/schema/          TypeScript + Zod schema, parseView, view.schema.json
 packages/flutter/         Flutter widget and the same checks in Dart
 packages/flutter/example/ a small Flutter app to try the widget
 ```
+
+## Related
+
+[site-door](https://github.com/victor-studios/site-door) (let agents call your own backend safely); [safe-fetch-mcp](https://github.com/victor-studios/safe-fetch-mcp) (an MCP fetch server that refuses private addresses).
 
 ## Contributing and security
 
