@@ -137,7 +137,8 @@ class _Blocks extends StatelessWidget {
   static String _number(num value) {
     if (value == 0) return '0';
     if (value % 1 == 0) return value.toStringAsFixed(0);
-    return '${double.parse(value.toStringAsPrecision(12))}';
+    final short = double.parse(value.toStringAsPrecision(12));
+    return short % 1 == 0 ? short.toStringAsFixed(0) : '$short';
   }
 
   /// A column as wide as [width] asks, but never more than [share] of a narrow
