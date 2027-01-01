@@ -131,8 +131,20 @@ class _Blocks extends StatelessWidget {
   static List<String> _strings(Object? value) => value is List
       ? value.whereType<String>().map((s) => s.trim()).toList()
       : const [];
-  static String _number(num value) =>
-      value % 1 == 0 ? '${value.toInt()}' : '$value';
+
+  /// Whole numbers without a point, others with at most 12 digits that count,
+  /// so 0.1 + 0.2 is "0.3". toInt() would cut a double beyond 64 bits.
+  static String _number(num value) {
+    if (value == 0) return '0';
+    if (value % 1 == 0) return value.toStringAsFixed(0);
+    final short = double.parse(value.toStringAsPrecision(12));
+    return short % 1 == 0 ? short.toStringAsFixed(0) : '$short';
+  }
+
+  /// A column as wide as [width] asks, but never more than [share] of a narrow
+  /// space such as a grid cell.
+  static TableColumnWidth _upTo(TableColumnWidth width, double share) =>
+      MinColumnWidth(width, FractionColumnWidth(share));
 
   @override
   Widget build(BuildContext context) {
@@ -271,19 +283,28 @@ class _Blocks extends StatelessWidget {
         return Semantics(
           label: 'Rated $label out of 5',
           excludeSemantics: true,
-          child: Row(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
             children: [
-              for (var i = 1; i <= 5; i++)
-                Icon(
-                  v >= i - .25
-                      ? Icons.star_rounded
-                      : v >= i - .75
-                      ? Icons.star_half_rounded
-                      : Icons.star_border_rounded,
-                  size: 18,
-                  color: c.accent,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 1; i <= 5; i++)
+                      Icon(
+                        v >= i - .25
+                            ? Icons.star_rounded
+                            : v >= i - .75
+                            ? Icons.star_half_rounded
+                            : Icons.star_border_rounded,
+                        size: 18,
+                        color: c.accent,
+                      ),
+                  ],
                 ),
-              const SizedBox(width: 6),
+              ),
               Text(label, style: _small),
             ],
           ),
@@ -388,25 +409,24 @@ class _Blocks extends StatelessWidget {
           ],
         );
       case 'timeline':
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        return Table(
+          columnWidths: {0: _upTo(const FixedColumnWidth(84), .4)},
           children: [
             for (final e in _maps(b['events']))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 84,
-                      child: Text(
-                        _text(e['when']),
-                        style: _small.copyWith(fontWeight: FontWeight.w600),
-                      ),
+              TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _text(e['when']),
+                      style: _small.copyWith(fontWeight: FontWeight.w600),
                     ),
-                    Expanded(child: Text(_text(e['what']), style: _body)),
-                  ],
-                ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(_text(e['what']), style: _body),
+                  ),
+                ],
               ),
           ],
         );
@@ -519,7 +539,8 @@ class _Blocks extends StatelessWidget {
     final top = values.reduce((a, b) => a > b ? a : b);
     final low = values.reduce((a, b) => a < b ? a : b);
     final lo = low < 0 ? low : 0.0;
-    final span = (top > 0 ? top : 0) - lo;
+    // Halved first, so the largest doubles do not overflow to infinity.
+    final span = (top > 0 ? top : 0) / 2 - lo / 2;
     final title = _text(b['title']);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,40 +550,59 @@ class _Blocks extends StatelessWidget {
             title,
             style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
           ),
-        for (var i = 0; i < points.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 70,
-                  child: Text(
-                    _text(points[i]['label']),
-                    style: _small,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: span > 0
-                          ? ((values[i] - lo) / span).clamp(0.02, 1.0).toDouble()
-                          : 0.02,
-                      minHeight: 8,
-                      color: c.accent,
-                      backgroundColor: c.track,
+        // A table, so every bar has the same room and can be compared.
+        Table(
+          columnWidths: {
+            0: _upTo(const FixedColumnWidth(70), .3),
+            2: _upTo(const IntrinsicColumnWidth(), .4),
+          },
+          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+          children: [
+            for (var i = 0; i < points.length; i++)
+              TableRow(
+                children: [
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 4, top: 4),
+                    child: Text(
+                      _text(points[i]['label']),
+                      style: _small,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(_number(values[i]), style: _small),
-              ],
-            ),
-          ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: span > 0
+                            ? ((values[i] / 2 - lo / 2) / span)
+                                  .clamp(0.02, 1.0)
+                                  .toDouble()
+                            : 0.02,
+                        minHeight: 8,
+                        color: c.accent,
+                        backgroundColor: c.track,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 8, top: 4),
+                    child: _value(values[i]),
+                  ),
+                ],
+              ),
+          ],
+        ),
       ],
     );
   }
+
+  /// A number beside a chart, made smaller where it does not fit.
+  Widget _value(double value) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerEnd,
+    child: Text(_number(value), style: _small),
+  );
 
   /// The points as a line: x is the position in the list, y the value. The
   /// first and last labels are written under it, the lowest and highest values
@@ -593,65 +633,64 @@ class _Blocks extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w600, color: c.text),
             ),
           const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Table(
+            columnWidths: {1: _upTo(const IntrinsicColumnWidth(), .4)},
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(
-                      height: height,
-                      child: CustomPaint(
-                        painter: _LineChartPainter(
-                          values: values,
-                          line: c.accent,
-                          baseline: c.divider,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: values.length == 1
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.spaceBetween,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            labels.first,
-                            style: _small,
-                            overflow: TextOverflow.ellipsis,
+              TableRow(
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: height,
+                        child: CustomPaint(
+                          painter: _LineChartPainter(
+                            values: values,
+                            line: c.accent,
+                            baseline: c.divider,
                           ),
                         ),
-                        if (values.length > 1) ...[
-                          const SizedBox(width: 8),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: values.length == 1
+                            ? MainAxisAlignment.center
+                            : MainAxisAlignment.spaceBetween,
+                        children: [
                           Flexible(
                             child: Text(
-                              labels.last,
+                              labels.first,
                               style: _small,
-                              textAlign: TextAlign.right,
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
+                          if (values.length > 1) ...[
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                labels.last,
+                                style: _small,
+                                textAlign: TextAlign.right,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
+                    ],
+                  ),
+                  Container(
+                    height: height,
+                    padding: const EdgeInsetsDirectional.only(start: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      mainAxisAlignment: top == low
+                          ? MainAxisAlignment.center
+                          : MainAxisAlignment.spaceBetween,
+                      children: [_value(top), if (top != low) _value(low)],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: height,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisAlignment: top == low
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(_number(top), style: _small),
-                    if (top != low) Text(_number(low), style: _small),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -683,8 +722,10 @@ class _LineChartPainter extends CustomPainter {
     const pad = 4.0;
     final h = size.height - 2 * pad;
     final w = size.width - 2 * pad;
+    // Halved first, so the largest doubles do not overflow to infinity.
+    final span = top / 2 - low / 2;
     double y(double v) =>
-        top == low ? size.height / 2 : pad + (top - v) / (top - low) * h;
+        span > 0 ? pad + (top / 2 - v / 2) / span * h : size.height / 2;
     double x(int i) =>
         values.length == 1 ? size.width / 2 : pad + i * w / (values.length - 1);
 

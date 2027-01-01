@@ -485,4 +485,91 @@ void main() {
       expect(find.text('19.99 EUR'), findsOneWidget);
     });
   });
+
+  const chart = [
+    {'label': 'January', 'value': 1250.5},
+    {'label': 'February', 'value': 9},
+  ];
+  final narrow = <Map<String, Object?>>[
+    {'block': 'rating', 'value': 4.6, 'count': 1280},
+    {'block': 'chart', 'kind': 'bars', 'points': chart},
+    {'block': 'chart', 'kind': 'line', 'points': chart},
+    {
+      'block': 'timeline',
+      'events': [
+        {'when': 'Monday', 'what': 'Order sent'},
+      ],
+    },
+  ];
+
+  for (final columns in [2, 3, 4]) {
+    testWidgets('blocks fit in a grid of $columns on a phone', (tester) async {
+      tester.view.physicalSize = const Size(320, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      for (final block in narrow) {
+        final grid = {
+          'block': 'grid',
+          'columns': columns,
+          'cells': [block, block],
+        };
+        await tester.pumpWidget(host(BlocksView(view: one(grid))));
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: '${block['block']} ${block['kind'] ?? ''}',
+        );
+      }
+    });
+  }
+
+  testWidgets('charts, ratings and timelines can be drawn in a dialog', (
+    tester,
+  ) async {
+    for (final block in narrow) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AlertDialog(content: BlocksView(view: one(block))),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('every bar of a chart has the same room', (tester) async {
+    await tester.pumpWidget(host(BlocksView(view: one(narrow[1]))));
+    final widths = tester
+        .widgetList(find.byType(LinearProgressIndicator))
+        .map((w) => tester.getSize(find.byWidget(w)).width)
+        .toSet();
+    expect(widths, hasLength(1));
+  });
+
+  testWidgets('numbers in a chart are written as they are', (tester) async {
+    for (final kind in ['bars', 'line']) {
+      for (final (value, text) in [
+        (1e20, '100000000000000000000'),
+        (9007199254740994, '9007199254740994'),
+        (-1e308, '-1e+308'),
+        (1e308, '1e+308'),
+        (0.1 + 0.2, '0.3'),
+        (4.35 * 100, '435'),
+        (1250.5, '1250.5'),
+        (123456789012, '123456789012'),
+        (9007199254740991, '9007199254740991'),
+      ]) {
+        final block = {
+          'block': 'chart',
+          'kind': kind,
+          'points': [
+            {'label': 'a', 'value': value},
+            {'label': 'b', 'value': value is double && value > 1 ? -value : 0},
+          ],
+        };
+        await tester.pumpWidget(host(BlocksView(view: one(block))));
+        expect(tester.takeException(), isNull, reason: '$kind $value');
+        expect(find.text(text), findsOneWidget, reason: '$kind $value');
+      }
+    }
+  });
 }
