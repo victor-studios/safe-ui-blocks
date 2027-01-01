@@ -133,14 +133,11 @@ class _Blocks extends StatelessWidget {
       : const [];
 
   /// Whole numbers without a point, others with at most 12 digits that count,
-  /// so 0.1 + 0.2 is "0.3". A double is exact up to
-  /// 2^53, and beyond 64 bits toInt() would cut it.
+  /// so 0.1 + 0.2 is "0.3". toInt() would cut a double beyond 64 bits.
   static String _number(num value) {
-    if (value is int || (value % 1 == 0 && value.abs() <= 9007199254740992)) {
-      return '${value.toInt()}';
-    }
-    final text = '${double.parse(value.toStringAsPrecision(12))}';
-    return text.endsWith('.0') ? text.substring(0, text.length - 2) : text;
+    if (value == 0) return '0';
+    if (value % 1 == 0) return value.toStringAsFixed(0);
+    return '${double.parse(value.toStringAsPrecision(12))}';
   }
 
   /// A column as wide as [width] asks, but never more than [share] of a narrow
@@ -417,9 +414,12 @@ class _Blocks extends StatelessWidget {
             for (final e in _maps(b['events']))
               TableRow(
                 children: [
-                  Text(
-                    _text(e['when']),
-                    style: _small.copyWith(fontWeight: FontWeight.w600),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _text(e['when']),
+                      style: _small.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -561,7 +561,7 @@ class _Blocks extends StatelessWidget {
               TableRow(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(right: 4, top: 4),
+                    padding: const EdgeInsetsDirectional.only(end: 4, top: 4),
                     child: Text(
                       _text(points[i]['label']),
                       style: _small,
@@ -585,7 +585,7 @@ class _Blocks extends StatelessWidget {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.only(left: 8, top: 4),
+                    padding: const EdgeInsetsDirectional.only(start: 8, top: 4),
                     child: _value(values[i]),
                   ),
                 ],
@@ -599,7 +599,7 @@ class _Blocks extends StatelessWidget {
   /// A number beside a chart, made smaller where it does not fit.
   Widget _value(double value) => FittedBox(
     fit: BoxFit.scaleDown,
-    alignment: Alignment.centerRight,
+    alignment: AlignmentDirectional.centerEnd,
     child: Text(_number(value), style: _small),
   );
 
@@ -680,7 +680,7 @@ class _Blocks extends StatelessWidget {
                   ),
                   Container(
                     height: height,
-                    padding: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsetsDirectional.only(start: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       mainAxisAlignment: top == low
