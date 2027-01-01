@@ -4,6 +4,12 @@ All notable changes are written here. The format follows [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Fixed
+
+- Flutter: a rating, a chart or a timeline in a narrow space, such as a rating in a grid of two columns on a phone, ran past its edge.
+- Flutter: large chart numbers were cut to 9223372036854775807, and 0.1 + 0.2 was written as 0.30000000000000004.
+- Flutter: the bars of a chart had different room, depending on how long each number was, so their lengths could not be compared.
+
 ## [0.1.0] - 2026-12-18
 
 First version.
